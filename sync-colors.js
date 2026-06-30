@@ -170,6 +170,25 @@ async function setMetafields(shop, token, productId, metafields) {
   if (errors?.length) console.error(`  ❌ Metafield errors:`, errors);
 }
 
+// ─── Run tasks with limited concurrency ──────────────────────────────────────
+async function parallel(tasks, concurrency = 5) {
+  let index = 0;
+  let completed = 0;
+  await new Promise((resolve, reject) => {
+    function next() {
+      if (index >= tasks.length) {
+        if (completed === tasks.length) resolve();
+        return;
+      }
+      const task = tasks[index++];
+      task()
+        .then(() => { completed++; next(); if (completed === tasks.length) resolve(); })
+        .catch(reject);
+    }
+    for (let i = 0; i < Math.min(concurrency, tasks.length); i++) next();
+  });
+}
+
 // ─── Main sync function ───────────────────────────────────────────────────────
 export async function runColorSync(shop, token) {
   const products = await fetchAllProducts(shop, token);
@@ -195,10 +214,9 @@ export async function runColorSync(shop, token) {
     return { updated: 0, groups: 0 };
   }
 
-  let updatedCount = 0;
-
+  // Build a flat list of all products to process across all groups
+  const workItems = [];
   for (const [, group] of linkedGroups) {
-    // Deduplicate by color label — keep only first per unique color, skip no-image products
     const seen = new Set();
     const uniqueGroup = group.filter((p) => {
       if (!p.featuredImage?.url) return false;
@@ -213,6 +231,15 @@ export async function runColorSync(shop, token) {
     const siblingHandles = uniqueGroup.map((p) => p.handle);
 
     for (const product of uniqueGroup) {
+      workItems.push({ product, siblingHandles });
+    }
+  }
+
+  let updatedCount = 0;
+
+  // Process 5 products at a time
+  await parallel(
+    workItems.map(({ product, siblingHandles }) => async () => {
       const colorLabel =
         product.options.find((o) => o.name.toLowerCase() === "color")
           ?.values[0] || "";
@@ -241,8 +268,9 @@ export async function runColorSync(shop, token) {
       ]);
 
       updatedCount++;
-    }
-  }
+    }),
+    5
+  );
 
   return { updated: updatedCount, groups: linkedGroups.length };
 }
