@@ -82,6 +82,7 @@ app.get("/auth/callback", async (req, res) => {
     );
     saveToken(shop, token);
     console.log(`[oauth] Token saved for ${shop}`);
+    console.log(`[oauth] New token: ${token}`);
     res.redirect(`https://${shop}/admin/apps/${SHOPIFY_API_KEY}`);
   } catch (err) {
     console.error("[oauth]", err.message);
