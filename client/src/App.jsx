@@ -15,12 +15,12 @@ import { useAppBridge } from "@shopify/app-bridge-react";
 
 export default function App() {
   const app = useAppBridge();
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(null);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
 
-  const handleSync = useCallback(async () => {
-    setLoading(true);
+  const handleSync = useCallback(async (force = false) => {
+    setLoading(force ? "force" : "new");
     setResult(null);
     setError(null);
     try {
@@ -31,6 +31,7 @@ export default function App() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${sessionToken}`,
         },
+        body: JSON.stringify({ force }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -59,14 +60,23 @@ export default function App() {
               <strong>color_hex</strong>, <strong>color_label</strong>, and{" "}
               <strong>color_siblings</strong> metafields to Shopify.
             </Text>
-            <InlineStack align="start">
+            <InlineStack align="start" gap="300">
               <Button
                 variant="primary"
                 size="large"
-                loading={loading}
-                onClick={handleSync}
+                loading={loading === "new"}
+                disabled={loading !== null}
+                onClick={() => handleSync(false)}
               >
-                {loading ? "Syncing…" : "Sync Colors Now"}
+                {loading === "new" ? "Syncing…" : "Sync New Products"}
+              </Button>
+              <Button
+                size="large"
+                loading={loading === "force"}
+                disabled={loading !== null}
+                onClick={() => handleSync(true)}
+              >
+                {loading === "force" ? "Syncing…" : "Force Re-sync All"}
               </Button>
             </InlineStack>
             {result && (
@@ -76,9 +86,8 @@ export default function App() {
               >
                 <Text as="p">
                   ✅ Sync complete — {result.updated} product
-                  {result.updated === 1 ? "" : "s"} updated across{" "}
-                  {result.groups} color group
-                  {result.groups === 1 ? "" : "s"}.
+                  {result.updated === 1 ? "" : "s"} updated
+                  {result.skipped > 0 ? `, ${result.skipped} skipped (already synced)` : ""}.
                 </Text>
               </Banner>
             )}

@@ -113,8 +113,9 @@ app.post("/api/sync-colors", verifySessionToken, async (req, res) => {
       .json({ error: "App not installed. Visit /auth first." });
 
   try {
-    const result = await runColorSync(SHOPIFY_SHOP, accessToken);
-    res.json({ success: true, updated: result.updated, groups: result.groups });
+    const force = req.body.force === true;
+    const result = await runColorSync(SHOPIFY_SHOP, accessToken, force);
+    res.json({ success: true, updated: result.updated, groups: result.groups, skipped: result.skipped });
   } catch (err) {
     console.error("[sync-colors]", err);
     res.status(500).json({ error: "Sync failed", detail: err.message });

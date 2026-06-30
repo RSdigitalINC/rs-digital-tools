@@ -25,6 +25,7 @@ async function fetchAllProducts(shop, token) {
             featuredImage { url }
             options { id name values }
             onlineStoreUrl
+            colorHex: metafield(namespace: "custom", key: "color_hex") { value }
           }
         }
         pageInfo { hasNextPage }
@@ -190,7 +191,7 @@ async function parallel(tasks, concurrency = 5) {
 }
 
 // ─── Main sync function ───────────────────────────────────────────────────────
-export async function runColorSync(shop, token) {
+export async function runColorSync(shop, token, force = false) {
   const products = await fetchAllProducts(shop, token);
 
   // Group by exact title
@@ -225,6 +226,8 @@ export async function runColorSync(shop, token) {
         p.handle;
       if (seen.has(label)) return false;
       seen.add(label);
+      // Skip if already synced and not forcing
+      if (!force && p.colorHex?.value) return false;
       return true;
     });
 
@@ -236,6 +239,7 @@ export async function runColorSync(shop, token) {
   }
 
   let updatedCount = 0;
+  const totalItems = workItems.length;
 
   // Process 5 products at a time
   await parallel(
@@ -272,5 +276,5 @@ export async function runColorSync(shop, token) {
     5
   );
 
-  return { updated: updatedCount, groups: linkedGroups.length };
+  return { updated: updatedCount, groups: linkedGroups.length, skipped: workItems.length - totalItems };
 }
