@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RS Digital Tools</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      window.addEventListener('error', function(e) {
+        document.getElementById('root').innerHTML =
+          '<pre style="color:red;padding:20px;font-size:13px;white-space:pre-wrap">'
+          + 'JS ERROR: ' + e.message + '\n' + e.filename + ':' + e.lineno + '</pre>';
+      });
+      window.addEventListener('unhandledrejection', function(e) {
+        document.getElementById('root').innerHTML =
+          '<pre style="color:red;padding:20px;font-size:13px;white-space:pre-wrap">'
+          + 'UNHANDLED REJECTION: ' + String(e.reason) + '</pre>';
+      });
+    </script>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
